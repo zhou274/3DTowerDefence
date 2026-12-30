@@ -7,8 +7,30 @@ using UnityEngine;
 /// </summary>
 public class WeaponItem : MonoBehaviour
 {
+    public enum BarrelAxis
+    {
+        PlusZ,   // +Z 朝枪口（Unity 标准，如 AssaultRifle_Weapon）
+        PlusX,   // +X 朝枪口（如 SciFi Gun Pack 的全套武器）
+        MinusX,  // -X 朝枪口
+        MinusZ   // -Z 朝枪口
+    }
+
     [Header("基本信息")]
     public string weaponName = "Assault Rifle";
+
+    [Header("模型朝向与缩放修正（不同素材包朝向不同时直接在这里改）")]
+    [Tooltip("该枪模型原生枪口指向哪个局部轴（SciFi Gun Pack 选 PlusX，Unity 标准选 PlusZ）")]
+    public BarrelAxis barrelAxis = BarrelAxis.PlusZ;
+
+    [Tooltip("武器在角色手上的缩放比例（例如 SciFi Gun Pack 原始偏大，推荐 0.60~0.70）")]
+    [Range(0.1f, 3.0f)]
+    public float weaponScale = 1.0f;
+
+    [Tooltip("自动把 RightHandGrip 对齐到 WeaponSocket 原点，让旋转和持枪轴心精准落在右手握把")]
+    public bool pivotAtRightHandGrip = true;
+
+    [Tooltip("额外局部角度微调（如需要上下翻转可填 Z=180）")]
+    public Vector3 extraModelEuler = Vector3.zero;
 
     [Header("武器挂点（在 Scene 窗口手动摆好拖进来即可）")]
     [Tooltip("右手握把抓取点（绿色球）")]
@@ -46,6 +68,22 @@ public class WeaponItem : MonoBehaviour
 
     [Tooltip("奔跑时的端枪上下晃动幅度")]
     public float runSwayAmount = 0.006f;
+
+    /// <summary>
+    /// 返回把当前武器从“原生枪口轴向”矫正到“标准 +Z 朝枪口”的局部旋转
+    /// </summary>
+    public Quaternion GetLocalCorrectionRotation()
+    {
+        Quaternion baseRot;
+        switch (barrelAxis)
+        {
+            case BarrelAxis.PlusX:  baseRot = Quaternion.Euler(0f, -90f, 0f); break;
+            case BarrelAxis.MinusX: baseRot = Quaternion.Euler(0f, 90f, 0f); break;
+            case BarrelAxis.MinusZ: baseRot = Quaternion.Euler(0f, 180f, 0f); break;
+            default:                baseRot = Quaternion.identity; break;
+        }
+        return baseRot * Quaternion.Euler(extraModelEuler);
+    }
 
     /// <summary>
     /// 选中武器时在 Scene 窗口画出抓点和枪口，方便制作新武器 Prefab 时精准对齐

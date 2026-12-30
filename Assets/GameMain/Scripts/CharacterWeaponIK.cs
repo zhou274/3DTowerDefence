@@ -56,6 +56,7 @@ public class CharacterWeaponIK : MonoBehaviour
         CacheReferences();
         if (currentWeapon != null)
         {
+            ApplyWeaponLocalAlignment(currentWeapon);
             ApplyWeaponController(currentWeapon);
             _currentOffset = currentWeapon.idleOffset;
             _currentEuler = currentWeapon.idleEuler;
@@ -66,10 +67,11 @@ public class CharacterWeaponIK : MonoBehaviour
 
     private void Update()
     {
-        // 编辑模式下实时预览当前武器的 Idle / Run / Aim 姿态
+        // 编辑模式下实时预览当前武器的朝向修正与 Idle / Run / Aim 姿态
         if (!Application.isPlaying)
         {
             if (weaponSocket == null || currentWeapon == null) CacheReferences();
+            if (currentWeapon != null) ApplyWeaponLocalAlignment(currentWeapon);
             UpdateWeaponSocketTransform(1f);
         }
     }
@@ -121,11 +123,8 @@ public class CharacterWeaponIK : MonoBehaviour
             targetInstance.gameObject.SetActive(true);
         }
 
-        targetInstance.transform.localPosition = Vector3.zero;
-        targetInstance.transform.localRotation = Quaternion.identity;
-        targetInstance.transform.localScale = Vector3.one;
-
         currentWeapon = targetInstance;
+        ApplyWeaponLocalAlignment(currentWeapon);
         ApplyWeaponController(currentWeapon);
 
         if (!_poseInitialized)
@@ -134,6 +133,31 @@ public class CharacterWeaponIK : MonoBehaviour
             _currentEuler = currentWeapon.idleEuler;
             _poseInitialized = true;
             UpdateWeaponSocketTransform(1f);
+        }
+    }
+
+    /// <summary>
+    /// 按 WeaponItem 上的 BarrelAxis / WeaponScale / RightHandGrip 自动在 WeaponSocket 内摆正武器
+    /// </summary>
+    public void ApplyWeaponLocalAlignment(WeaponItem weapon)
+    {
+        if (weapon == null || weaponSocket == null) return;
+        Transform wt = weapon.transform;
+        if (wt.parent != weaponSocket) return;
+
+        Quaternion rot = weapon.GetLocalCorrectionRotation();
+        float sc = Mathf.Max(0.01f, weapon.weaponScale);
+        wt.localRotation = rot;
+        wt.localScale = Vector3.one * sc;
+
+        if (weapon.pivotAtRightHandGrip && weapon.rightHandGrip != null)
+        {
+            Vector3 gripInWeapon = wt.InverseTransformPoint(weapon.rightHandGrip.position);
+            wt.localPosition = -(rot * (gripInWeapon * sc));
+        }
+        else
+        {
+            wt.localPosition = Vector3.zero;
         }
     }
 
@@ -224,6 +248,8 @@ public class CharacterWeaponIK : MonoBehaviour
     private void UpdateWeaponSocketTransform(float blendT)
     {
         if (weaponSocket == null || currentWeapon == null) return;
+
+        ApplyWeaponLocalAlignment(currentWeapon);
 
         bool isFiring = false;
         bool isMoving = false;
