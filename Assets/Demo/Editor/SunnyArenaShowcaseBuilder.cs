@@ -271,59 +271,8 @@ namespace MagicTerritory.EditorTools
 
         private static void UpgradeKipfelLilToonQuality(GameObject kipfel)
         {
-            var mats = new HashSet<Material>();
-            foreach (Renderer r in kipfel.GetComponentsInChildren<Renderer>(true))
-            {
-                foreach (Material m in r.sharedMaterials)
-                {
-                    if (m != null && m.shader != null && m.shader.name.Contains("lilToon")) mats.Add(m);
-                }
-            }
-
-            foreach (Material m in mats)
-            {
-                string n = m.name;
-                bool isEye = n.Contains("eye") || n.Contains("alpha");
-
-                if (m.HasProperty("_LightMinLimit")) m.SetFloat("_LightMinLimit", 0.48f);
-                if (m.HasProperty("_LightMaxLimit")) m.SetFloat("_LightMaxLimit", 1.20f);
-
-                if (!isEye)
-                {
-                    if (m.HasProperty("_UseShadow")) m.SetFloat("_UseShadow", 1f);
-                    if (m.HasProperty("_ShadowBorder")) m.SetFloat("_ShadowBorder", 0.45f);
-                    if (m.HasProperty("_ShadowBlur")) m.SetFloat("_ShadowBlur", 0.16f);
-
-                    if (n.Contains("skin"))
-                    {
-                        if (m.HasProperty("_ShadowColor")) m.SetColor("_ShadowColor", new Color(0.96f, 0.82f, 0.80f, 1f));
-                        if (m.HasProperty("_ShadowStrength")) m.SetFloat("_ShadowStrength", 0.45f);
-                        if (m.HasProperty("_OutlineWidth")) m.SetFloat("_OutlineWidth", 0.15f);
-                        if (m.HasProperty("_OutlineColor")) m.SetColor("_OutlineColor", new Color(0.36f, 0.24f, 0.22f, 1f));
-                    }
-                    else if (n.Contains("Hair"))
-                    {
-                        if (m.HasProperty("_ShadowColor")) m.SetColor("_ShadowColor", new Color(0.80f, 0.72f, 0.65f, 1f));
-                        if (m.HasProperty("_ShadowStrength")) m.SetFloat("_ShadowStrength", 0.72f);
-                        if (m.HasProperty("_OutlineWidth")) m.SetFloat("_OutlineWidth", 0.16f);
-                        if (m.HasProperty("_OutlineColor")) m.SetColor("_OutlineColor", new Color(0.28f, 0.22f, 0.20f, 1f));
-                    }
-                    else
-                    {
-                        if (m.HasProperty("_ShadowColor")) m.SetColor("_ShadowColor", new Color(0.74f, 0.76f, 0.82f, 1f));
-                        if (m.HasProperty("_ShadowStrength")) m.SetFloat("_ShadowStrength", 0.68f);
-                        if (m.HasProperty("_OutlineWidth")) m.SetFloat("_OutlineWidth", 0.18f);
-                        if (m.HasProperty("_OutlineColor")) m.SetColor("_OutlineColor", new Color(0.20f, 0.18f, 0.20f, 1f));
-                    }
-
-                    if (m.HasProperty("_UseRim")) m.SetFloat("_UseRim", 1f);
-                    if (m.HasProperty("_RimColor")) m.SetColor("_RimColor", new Color(1.0f, 0.96f, 0.84f, 1f));
-                    if (m.HasProperty("_RimBorder")) m.SetFloat("_RimBorder", 0.58f);
-                    if (m.HasProperty("_RimBlur")) m.SetFloat("_RimBlur", 0.28f);
-                    if (m.HasProperty("_RimFresnelPower")) m.SetFloat("_RimFresnelPower", 3.0f);
-                }
-                EditorUtility.SetDirty(m);
-            }
+            // 统一交由 KipfelAAAOptimizer 应用顶级二次元 MMO 材质预设 + ACES 后处理 + 角色专属柔和补光
+            KipfelAAAOptimizer.ApplyAAAPresetToKipfel(kipfel, KipfelAAAOptimizer.StylePreset.ClearAnimeMMO);
         }
 
         private static void ConfigureSunnyLighting()
